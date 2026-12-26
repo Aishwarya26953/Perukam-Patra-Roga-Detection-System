@@ -1,0 +1,17 @@
+# Local developer settings and generated files
+.idea/
+.vs/
+.vscode/
+.dist/
+__pycache__/
+*.pyc
+*.log
+*.backup
+*.backup2
+*.zip
+*.apk
+*.aab
+.env
+.env.*
+!.env.example
+/plant_detect_pro/android/build/

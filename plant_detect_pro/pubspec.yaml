@@ -1,7 +1,7 @@
 name: plant_detect_pro
-description: "Plant Detect Pro - AI plant disease diagnosis"
+description: "Plant Disease Detection - AI plant disease diagnosis"
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.2.3+6
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -9,7 +9,10 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
   cupertino_icons: ^1.0.6
+  camera: 0.11.3
   image_picker: ^1.1.2
   http: ^1.2.2
   shared_preferences: ^2.3.2
@@ -22,3 +25,28 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/model.onnx
+    - assets/fonts/OFL.txt
+  fonts:
+    - family: NotoSansBengali
+      fonts:
+        - asset: assets/fonts/NotoSansBengali.ttf
+    - family: NotoSansDevanagari
+      fonts:
+        - asset: assets/fonts/NotoSansDevanagari.ttf
+    - family: NotoSansGujarati
+      fonts:
+        - asset: assets/fonts/NotoSansGujarati.ttf
+    - family: NotoSansGurmukhi
+      fonts:
+        - asset: assets/fonts/NotoSansGurmukhi.ttf
+    - family: NotoSansKannada
+      fonts:
+        - asset: assets/fonts/NotoSansKannada.ttf
+    - family: NotoSansTamil
+      fonts:
+        - asset: assets/fonts/NotoSansTamil.ttf
+    - family: NotoSansTelugu
+      fonts:
+        - asset: assets/fonts/NotoSansTelugu.ttf

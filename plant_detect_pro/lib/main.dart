@@ -1,6 +1,12 @@
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'localization.dart';
+import 'result_translator.dart';
 import 'dart:convert';
-import 'dart:io';
+import 'offline.dart' as local;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'photos_native.dart' if (dart.library.html) 'photos_web.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,7 +21,10 @@ import 'package:flutter_tts/flutter_tts.dart';
 //     make sure phone + computer are on the same Wi-Fi network,
 //     and that Windows Firewall allows inbound on port 8000)
 // ---------------------------------------------------------------------
-const String kApiBaseUrl = "https://plant-detect-pro-3.onrender.com";
+const bool _localLaptop = kIsWeb && bool.fromEnvironment('LOCAL_LAPTOP');
+const String kApiBaseUrl = _localLaptop
+    ? 'http://127.0.0.1:8000'
+    : "https://plant-detect-pro-3.onrender.com";
 
 // ---------------------------------------------------------------------
 // LANGUAGE SUPPORT
@@ -106,7 +115,7 @@ const Map<String, Map<String, String>> kStrings = {
     'noHistory': 'ಇನ್ನೂ ಯಾವುದೇ ಹಿಂದಿನ ರೋಗನಿರ್ಣಯವಿಲ್ಲ.',
   },
   'ta': {
-    'subtitle': 'நிபுணர் AI கண்டறிதல் (தரவு சேமிக்கப்பட்டது)',
+    'subtitle': 'நிபுணர் ஏஐ கண்டறிதல் (தரவு சேமிக்கப்பட்டது)',
     'openCamera': 'கேமராவைத் திற',
     'uploadGallery': 'அல்லது கேலரியிலிருந்து தேர்வு செய்க',
     'runDiagnosis': 'கண்டறிதலை இயக்கு',
@@ -124,7 +133,7 @@ const Map<String, Map<String, String>> kStrings = {
     'noHistory': 'இதுவரை கண்டறியப்பட்ட வரலாறு இல்லை.',
   },
   'te': {
-    'subtitle': 'నిపుణుల AI నిర్ధారణ (డేటా సేవ్ చేయబడింది)',
+    'subtitle': 'నిపుణుల ఏఐ నిర్ధారణ (డేటా సేవ్ చేయబడింది)',
     'openCamera': 'కెమెరా తెరవండి',
     'uploadGallery': 'లేదా గ్యాలరీ నుండి ఎంచుకోండి',
     'runDiagnosis': 'నిర్ధారణ చేయండి',
@@ -178,7 +187,7 @@ const Map<String, Map<String, String>> kStrings = {
     'noHistory': 'এখনও কোনো পূর্ববর্তী নির্ণয় নেই।',
   },
   'gu': {
-    'subtitle': 'નિષ્ણાત AI નિદાન (ડેટા સાચવ્યો)',
+    'subtitle': 'નિષ્ણાત એઆઈ નિદાન (ડેટા સાચવ્યો)',
     'openCamera': 'કેમેરો ખોલો',
     'uploadGallery': 'અથવા ગેલેરીમાંથી પસંદ કરો',
     'runDiagnosis': 'નિદાન કરો',
@@ -196,7 +205,7 @@ const Map<String, Map<String, String>> kStrings = {
     'noHistory': 'હજુ સુધી કોઈ ભૂતકાળનું નિદાન નથી.',
   },
   'pa': {
-    'subtitle': 'ਮਾਹਰ AI ਨਿਦਾਨ (ਡਾਟਾ ਸੁਰੱਖਿਅਤ)',
+    'subtitle': 'ਮਾਹਰ ਏਆਈ ਨਿਦਾਨ (ਡਾਟਾ ਸੁਰੱਖਿਅਤ)',
     'openCamera': 'ਕੈਮਰਾ ਖੋਲ੍ਹੋ',
     'uploadGallery': 'ਜਾਂ ਗੈਲਰੀ ਤੋਂ ਚੁਣੋ',
     'runDiagnosis': 'ਨਿਦਾਨ ਕਰੋ',
@@ -215,6 +224,8 @@ const Map<String, Map<String, String>> kStrings = {
   },
 };
 
+final _appLocale = ValueNotifier(const Locale("en"));
+
 void main() {
   runApp(const PlantDetectApp());
 }
@@ -224,17 +235,41 @@ class PlantDetectApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Plant Detect Pro',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData.dark().copyWith(
-        scaffoldBackgroundColor: const Color(0xFF131314),
-        colorScheme: const ColorScheme.dark(
-          primary: Color(0xFF16A34A), // green-600
-        ),
-      ),
-      home: const HomePage(),
-    );
+    return ValueListenableBuilder<Locale>(
+        valueListenable: _appLocale,
+        builder: (_, locale, __) => MaterialApp(
+              locale: locale,
+              supportedLocales: codes.map((code) => Locale(code)),
+              localizationsDelegates: GlobalMaterialLocalizations.delegates,
+              title:
+                  '${tr(locale.languageCode, 'Plant Disease')} ${tr(locale.languageCode, 'Detection')}',
+              debugShowCheckedModeBanner: false,
+              theme: ThemeData(
+                  brightness: Brightness.dark,
+                  fontFamilyFallback: const [
+                    'NotoSansKannada',
+                    'NotoSansTelugu',
+                    'NotoSansDevanagari',
+                    'NotoSansTamil',
+                    'NotoSansBengali',
+                    'NotoSansGujarati',
+                    'NotoSansGurmukhi',
+                  ]).copyWith(
+                scaffoldBackgroundColor: const Color(0xFF131314),
+                colorScheme: const ColorScheme.dark(
+                  primary: Color(0xFF16A34A), // green-600
+                ),
+              ),
+              builder: (context, child) => ColoredBox(
+                color: const Color(0xFF131314),
+                child: Center(
+                    child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 600),
+                  child: child,
+                )),
+              ),
+              home: const HomePage(),
+            ));
   }
 }
 
@@ -245,6 +280,7 @@ class DiagnosisResult {
   final String treatment;
   // Language the backend wrote the text in ('en' if backend didn't say).
   final String lang;
+  final bool offline;
 
   DiagnosisResult({
     required this.name,
@@ -252,6 +288,7 @@ class DiagnosisResult {
     required this.confidence,
     required this.treatment,
     this.lang = 'en',
+    this.offline = false,
   });
 
   factory DiagnosisResult.fromJson(Map<String, dynamic> json) {
@@ -260,6 +297,7 @@ class DiagnosisResult {
       condition: json['condition']?.toString() ?? 'Unknown',
       confidence: json['confidence']?.toString() ?? '0%',
       treatment: json['treatment']?.toString() ?? '',
+      offline: json['offline'] == true,
       lang: json['lang']?.toString() ?? 'en',
     );
   }
@@ -270,6 +308,7 @@ class DiagnosisResult {
         'confidence': confidence,
         'treatment': treatment,
         'lang': lang,
+        'offline': offline,
       };
 }
 
@@ -307,9 +346,45 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  File? _imageFile;
+  XFile? _imageFile;
+  String _photoKey = '';
+
+  Future<void> _prunePhotos() =>
+      prunePhotos({_photoKey, ..._history.map((entry) => entry.imagePath)});
   DiagnosisResult? _result;
   bool _isAnalyzing = false;
+  bool _offline = false;
+  String _crop = local.general;
+
+  Future<void> _changeMode(bool value) async {
+    setState(() {
+      _offline = value;
+      _translatedName = null;
+      _translationFailed = false;
+      _translatedCondition = null;
+      _translatedTreatment = null;
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('offline_mode', value);
+    if (mounted) await _translateCurrentResult();
+  }
+
+  Future<void> _showResult(DiagnosisResult result) async {
+    if (!mounted) return;
+    setState(() => _result = result);
+    await _saveResult(result);
+    await _appendToHistory(HistoryEntry(
+      timestamp: DateTime.now().millisecondsSinceEpoch,
+      imagePath: _photoKey,
+      result: result,
+    ));
+    await _translateCurrentResult();
+    if (_autoSpeak &&
+        mounted &&
+        !_translationFailed &&
+        identical(_result, result)) await _speakResult();
+  }
+
   final ImagePicker _picker = ImagePicker();
 
   // --- Language + translation state -----------------------------------
@@ -317,7 +392,18 @@ class _HomePageState extends State<HomePage> {
   String? _translatedCondition;
   String? _translatedTreatment;
   bool _isTranslating = false;
-  final Map<String, String> _translationCache = {};
+  final _translator = ResultTranslator();
+  int _translationVersion = 0;
+  bool _translationFailed = false;
+  String? _translatedName;
+  String _l(String text) => tr(_langCode, text);
+  String get _displayName => _translatedName ?? _l(_result?.name ?? '');
+  String get _displayConfidence {
+    final r = _result!;
+    if (r.offline) return '${_l("Offline")} | ${_l(r.confidence)}';
+    final score = RegExp(r'[0-9]+(?:[.,][0-9]+)?').firstMatch(r.confidence)?[0];
+    return "${score == null ? _l('Unknown') : '$score%'} ${_t['confidence']}";
+  }
 
   // --- Text-to-speech state ---------------------------------------------
   final FlutterTts _tts = FlutterTts();
@@ -338,9 +424,9 @@ class _HomePageState extends State<HomePage> {
 
   Map<String, String> get _t => kStrings[_langCode] ?? kStrings['en']!;
   String get _displayCondition =>
-      _translatedCondition ?? _result?.condition ?? '';
+      _translatedCondition ?? _l(_result?.condition ?? '');
   String get _displayTreatment =>
-      _translatedTreatment ?? _result?.treatment ?? '';
+      _translatedTreatment ?? _l(_result?.treatment ?? '');
 
   @override
   void initState() {
@@ -370,6 +456,8 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _loadSaved() async {
     final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() => _offline = prefs.getBool('offline_mode') ?? false);
     final savedResult = prefs.getString(_kResultKey);
     final savedImagePath = prefs.getString(_kImagePathKey);
     final savedLang = prefs.getString(_kLangKey);
@@ -377,6 +465,7 @@ class _HomePageState extends State<HomePage> {
     if (savedAuto != null) setState(() => _autoSpeak = savedAuto);
 
     if (savedLang != null && kStrings.containsKey(savedLang)) {
+      _appLocale.value = Locale(savedLang);
       setState(() => _langCode = savedLang);
     }
     if (savedResult != null) {
@@ -384,9 +473,12 @@ class _HomePageState extends State<HomePage> {
         _result = DiagnosisResult.fromJson(jsonDecode(savedResult));
       });
     }
-    if (savedImagePath != null && File(savedImagePath).existsSync()) {
+    if (savedImagePath != null) {
+      final photo = await loadPhoto(savedImagePath);
+      if (!mounted || _imageFile != null) return;
       setState(() {
-        _imageFile = File(savedImagePath);
+        _imageFile = photo;
+        _photoKey = savedImagePath;
       });
     }
     // If a saved diagnosis exists and the saved language isn't English,
@@ -447,6 +539,7 @@ class _HomePageState extends State<HomePage> {
     }
     setState(() => _history = updated);
     await _persistHistory(updated);
+    await _prunePhotos();
   }
 
   Future<void> _deleteHistoryEntry(int index) async {
@@ -454,12 +547,14 @@ class _HomePageState extends State<HomePage> {
     final updated = List<HistoryEntry>.from(_history)..removeAt(index);
     setState(() => _history = updated);
     await _persistHistory(updated);
+    await _prunePhotos();
   }
 
   Future<void> _clearAllHistory() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_kHistoryKey);
     setState(() => _history = []);
+    await _prunePhotos();
   }
 
   Future<void> _openHistory() async {
@@ -469,22 +564,27 @@ class _HomePageState extends State<HomePage> {
         builder: (_) => HistoryPage(
           history: _history,
           t: _t,
+          translate: (r, text) => _field(r, text, _langCode),
           onDelete: _deleteHistoryEntry,
           onClearAll: _clearAllHistory,
         ),
       ),
     );
     if (selected == null) return;
-    final file = File(selected.imagePath);
-    final fileExists = file.existsSync();
+    final file = await loadPhoto(selected.imagePath);
+    if (!mounted) return;
     setState(() {
       _result = selected.result;
-      _imageFile = fileExists ? file : null;
+      _imageFile = file;
+      _photoKey = selected.imagePath;
+      _translatedName = null;
+      _translationFailed = false;
       _translatedCondition = null;
       _translatedTreatment = null;
     });
     await _saveResult(selected.result);
-    if (fileExists) await _saveImagePath(file.path);
+    await _saveImagePath(_photoKey);
+    await _prunePhotos();
     await _translateCurrentResult();
   }
 
@@ -494,149 +594,140 @@ class _HomePageState extends State<HomePage> {
   Future<void> _onLanguageChanged(String? code) async {
     if (code == null || code == _langCode) return;
     if (_isSpeaking) await _tts.stop();
+    if (!mounted) return;
+    _appLocale.value = Locale(code);
     setState(() {
       _langCode = code;
       _isSpeaking = false;
     });
+    final pending = _translateCurrentResult();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_kLangKey, code);
-    await _translateCurrentResult();
+    if (code == _langCode) await prefs.setString(_kLangKey, code);
+    await pending;
   }
 
-  // Re-translates whatever diagnosis is currently on screen into the
-  // currently selected language. Falls back silently to the original
-  // English text if the translation call fails (e.g. no internet, or
-  // the free translation quota was hit) so the farmer always sees
-  // *something* rather than an error.
+  Future<String> _field(DiagnosisResult r, String text, String target) async {
+    if (r.offline || r.name == 'Error') return tr(target, text);
+    return _translator.translate(text, r.lang, target, allowNetwork: !_offline);
+  }
+
   Future<void> _translateCurrentResult() async {
-    if (_result == null) return;
-    final source = _result!.lang;
-    // Already written in the selected language (backend did the translation).
-    if (source == _langCode) {
-      setState(() {
-        _translatedCondition = null;
-        _translatedTreatment = null;
-      });
-      return;
-    }
-    setState(() => _isTranslating = true);
-    final condition =
-        await _translateLong(_result!.condition, source, _langCode);
-    final treatment =
-        await _translateLong(_result!.treatment, source, _langCode);
-    if (!mounted) return;
+    final r = _result;
+    final version = ++_translationVersion;
+    if (!mounted || r == null) return;
+    final target = _langCode;
     setState(() {
-      _translatedCondition = condition;
-      _translatedTreatment = treatment;
+      _translatedName = null;
+      _translatedCondition = null;
+      _translatedTreatment = null;
+      _translationFailed = false;
+      _isTranslating = !r.offline;
+    });
+    var failed = false;
+    final fields =
+        await Future.wait([r.name, r.condition, r.treatment].map((text) async {
+      try {
+        return await _field(r, text, target);
+      } catch (_) {
+        failed = true;
+        return text;
+      }
+    }));
+    if (!mounted || version != _translationVersion || !identical(_result, r))
+      return;
+    setState(() {
+      _translatedName = fields[0];
+      _translatedCondition = fields[1];
+      _translatedTreatment = fields[2];
+      _translationFailed = failed;
       _isTranslating = false;
     });
   }
 
-  // Splits long text into sentences before calling the translation API,
-  // since the free MyMemory endpoint used below caps request length.
-  Future<String> _translateLong(
-      String text, String sourceLang, String targetLang) async {
-    if (text.trim().isEmpty) return text;
-    final sentences = text.split(RegExp(r'(?<=[.!?])\s+'));
-    final buffer = StringBuffer();
-    for (final s in sentences) {
-      if (s.trim().isEmpty) continue;
-      buffer.write(await _translateChunk(s.trim(), sourceLang, targetLang));
-      buffer.write(' ');
-    }
-    final joined = buffer.toString().trim();
-    return joined.isEmpty ? text : joined;
-  }
-
-  // NOTE: this uses MyMemory's free, keyless translation endpoint, which
-  // is fine for a prototype but rate-limited (~5000 words/day/IP) and not
-  // agriculture-specific. For production, swap this for the Google
-  // Cloud Translation API, or better yet, have your own backend return
-  // pre-written, agronomist-reviewed treatment text per language so
-  // farmers get accurate advice rather than a raw machine translation.
-  Future<String> _translateChunk(
-      String text, String sourceLang, String targetLang) async {
-    final cacheKey = '$sourceLang>$targetLang::$text';
-    final cached = _translationCache[cacheKey];
-    if (cached != null) return cached;
-    try {
-      final uri = Uri.https('api.mymemory.translated.net', '/get', {
-        'q': text,
-        'langpair': '$sourceLang|$targetLang',
-      });
-      final res = await http.get(uri).timeout(const Duration(seconds: 8));
-      if (res.statusCode == 200) {
-        final data = jsonDecode(res.body) as Map<String, dynamic>;
-        final translated =
-            data['responseData']?['translatedText']?.toString();
-        if (translated != null &&
-            translated.isNotEmpty &&
-            !translated.contains('MYMEMORY WARNING')) {
-          _translationCache[cacheKey] = translated;
-          return translated;
-        }
-      }
-    } catch (_) {
-      // Fall through to returning the original text below.
-    }
-    return text;
-  }
-
-  // -----------------------------------------------------------------
-  // TEXT-TO-SPEECH ("Listen" button, for farmers who can't read)
-  // -----------------------------------------------------------------
   Future<void> _speakResult() async {
-    if (_result == null) return;
+    final result = _result;
+    if (result == null || _isTranslating || _translationFailed) return;
     if (_isSpeaking) {
       await _tts.stop();
-      setState(() => _isSpeaking = false);
+      if (mounted) setState(() => _isSpeaking = false);
       return;
     }
-    final locale = kTtsLocale[_langCode] ?? 'en-US';
+    final code = _langCode;
+    final locale = kTtsLocale[code]!;
     try {
       final available = await _tts.isLanguageAvailable(locale);
-      if (!(available == true || available == 1) && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          duration: Duration(seconds: 6),
-          content: Text(
-              'Voice for this language is not installed. Phone Settings > Text-to-speech > install voice data for this language.'),
-        ));
-      }
-      await _tts.setLanguage(locale);
+      if (available == false || available == 0)
+        throw StateError('Missing voice');
+      final status = await _tts.setLanguage(locale);
+      if (status == 0) throw StateError('Missing voice');
+      await _tts.setSpeechRate(0.42);
+      await _tts.setPitch(1.0);
+      if (!mounted || code != _langCode || !identical(result, _result)) return;
+      await _tts.speak(
+          '$_displayName. ${_t['diagnosis']}: $_displayCondition. ${_t['treatment']}: $_displayTreatment');
     } catch (_) {
-      // Device may not have this language's voice installed; flutter_tts
-      // will fall back to its default voice and still speak something.
+      if (mounted && code == _langCode) {
+        setState(() => _isSpeaking = false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(
+                _l('Install a voice for this language in device settings.'))));
+      }
     }
-    await _tts.setSpeechRate(0.42); // slower, easier to follow
-    await _tts.setPitch(1.0);
-    final textToSpeak =
-        '${_t['diagnosis']}: $_displayCondition. ${_t['treatment']}: $_displayTreatment';
-    await _tts.speak(textToSpeak);
   }
 
   Future<void> _pickImage(ImageSource source) async {
     try {
-      final XFile? picked = await _picker.pickImage(
-        source: source,
-        imageQuality: 85,
-        maxWidth: 1600,
-      );
+      final picked = source == ImageSource.camera
+          ? await takePhoto(context, _picker, liveCrop: _offline ? _crop : null)
+          : await _picker.pickImage(
+              source: source, imageQuality: 85, maxWidth: 1600);
       if (picked == null) return;
+      final key = await savePhoto(picked);
+      if (!mounted) return;
 
       setState(() {
-        _imageFile = File(picked.path);
+        _imageFile = picked;
+        _photoKey = key;
         _result = null;
+        _isTranslating = false;
+        _translatedName = null;
+        _translationFailed = false;
         _translatedCondition = null;
         _translatedTreatment = null;
       });
-      await _saveImagePath(picked.path);
+      await _saveImagePath(key);
+      await (await SharedPreferences.getInstance()).remove(_kResultKey);
+      await _prunePhotos();
+      if (mounted && _offline) await _analyze();
     } catch (e) {
-      if (source == ImageSource.camera && mounted) {
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Camera access denied.')),
+          SnackBar(
+              content: Text(source == ImageSource.camera
+                  ? _l('Check camera access and try again.')
+                  : _l('Choose a clear photo of a leaf.'))),
         );
       }
     }
+  }
+
+  Future<bool> _confirmCapsicum() async {
+    return await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(_l(local.confirmPepper)),
+            content: Text(_l(local.pepperLimit)),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: Text(_l('No / unsure'))),
+              FilledButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: Text(_l('Yes, capsicum'))),
+            ],
+          ),
+        ) ??
+        false;
   }
 
   Future<void> _analyze() async {
@@ -645,15 +736,41 @@ class _HomePageState extends State<HomePage> {
     setState(() {
       _isAnalyzing = true;
       _result = null;
+      _isTranslating = false;
+      _translatedName = null;
+      _translationFailed = false;
       _translatedCondition = null;
       _translatedTreatment = null;
     });
 
     try {
+      if (_offline) {
+        final scan = await local.scan(await _imageFile!.readAsBytes(), _crop);
+        if (!mounted) return;
+        if (local.needsPepperCheck(_crop, scan) && !await _confirmCapsicum()) {
+          if (!mounted) return;
+          setState(() => _result = DiagnosisResult(
+              name: 'Leaf not identified',
+              condition: 'Uncertain match',
+              confidence: 'Low',
+              treatment: local.pepperLimit,
+              offline: true));
+          return;
+        }
+        await _showResult(DiagnosisResult(
+          name: scan.name,
+          condition: scan.condition,
+          confidence: scan.confidence,
+          treatment: scan.treatment,
+          offline: true,
+        ));
+        return;
+      }
       final uri = Uri.parse('$kApiBaseUrl/detect');
       final request = http.MultipartRequest('POST', uri);
       request.files.add(
-        await http.MultipartFile.fromPath('file', _imageFile!.path),
+        http.MultipartFile.fromBytes('file', await _imageFile!.readAsBytes(),
+            filename: _imageFile!.name),
       );
       // Sent in case your backend wants to do its own (better, curated)
       // translation server-side. Safe to ignore on the backend if unused.
@@ -664,22 +781,16 @@ class _HomePageState extends State<HomePage> {
       final response = await http.Response.fromStream(streamedResponse);
 
       if (response.statusCode == 200) {
-        final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+        final decoded =
+            jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
         final result = DiagnosisResult.fromJson(decoded);
-        setState(() => _result = result);
-        await _saveResult(result);
-        await _appendToHistory(HistoryEntry(
-          timestamp: DateTime.now().millisecondsSinceEpoch,
-          imagePath: _imageFile!.path,
-          result: result,
-        ));
-        await _translateCurrentResult();
-        if (_autoSpeak && mounted) await _speakResult();
+        await _showResult(result);
       } else {
         // Show the real reason from the server (e.g. quota / bad key).
         String detail = '';
         try {
-          detail = (jsonDecode(response.body)['detail'] ?? '').toString();
+          detail = (jsonDecode(utf8.decode(response.bodyBytes))['detail'] ?? '')
+              .toString();
         } catch (_) {
           detail = response.body.length > 200
               ? response.body.substring(0, 200)
@@ -688,9 +799,11 @@ class _HomePageState extends State<HomePage> {
         setState(() {
           _result = DiagnosisResult(
             name: 'Error',
-            condition: 'Analysis failed (${response.statusCode}). $detail',
+            condition: _langCode == 'en'
+                ? 'Analysis failed (${response.statusCode}). $detail'
+                : 'Analysis failed',
             confidence: '0%',
-            treatment: 'Try again.',
+            treatment: 'Check your connection and try again later.',
           );
         });
       }
@@ -698,13 +811,15 @@ class _HomePageState extends State<HomePage> {
       setState(() {
         _result = DiagnosisResult(
           name: 'Error',
-          condition: 'Analysis failed. Check backend. ($e)',
+          condition: 'Analysis failed',
           confidence: '0%',
-          treatment: 'Try again.',
+          treatment: _offline
+              ? 'Choose a clear photo of a leaf.'
+              : 'Check your connection and try again later.',
         );
       });
     } finally {
-      setState(() => _isAnalyzing = false);
+      if (mounted) setState(() => _isAnalyzing = false);
     }
   }
 
@@ -715,11 +830,16 @@ class _HomePageState extends State<HomePage> {
     if (_isSpeaking) await _tts.stop();
     setState(() {
       _imageFile = null;
+      _photoKey = '';
       _result = null;
+      _isTranslating = false;
+      _translatedName = null;
+      _translationFailed = false;
       _translatedCondition = null;
       _translatedTreatment = null;
       _isSpeaking = false;
     });
+    await _prunePhotos();
   }
 
   // -----------------------------------------------------------------
@@ -761,22 +881,24 @@ class _HomePageState extends State<HomePage> {
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
           child: Column(
             children: [
-              RichText(
-                text: const TextSpan(
-                  style: TextStyle(
-                    fontSize: 30,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                  children: [
-                    TextSpan(text: 'Plant Detect '),
+              FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text.rich(
                     TextSpan(
-                      text: 'Pro',
-                      style: TextStyle(color: Color(0xFF22C55E)),
+                      style: TextStyle(
+                        fontSize: 30,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                      children: [
+                        TextSpan(text: '${_l("Plant Disease")} '),
+                        TextSpan(
+                          text: _l('Detection'),
+                          style: TextStyle(color: Color(0xFF22C55E)),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              ),
+                  )),
               const SizedBox(height: 12),
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
@@ -786,11 +908,9 @@ class _HomePageState extends State<HomePage> {
                       _autoSpeak
                           ? Icons.record_voice_over
                           : Icons.voice_over_off,
-                      color: _autoSpeak
-                          ? const Color(0xFF4ADE80)
-                          : Colors.grey,
+                      color: _autoSpeak ? const Color(0xFF4ADE80) : Colors.grey,
                     ),
-                    tooltip: 'Auto voice',
+                    tooltip: _l('Auto voice'),
                     onPressed: _toggleAutoSpeak,
                     padding: const EdgeInsets.all(6),
                     constraints: const BoxConstraints(),
@@ -799,7 +919,7 @@ class _HomePageState extends State<HomePage> {
                   IconButton(
                     icon: const Icon(Icons.history, color: Colors.grey),
                     tooltip: _t['history'],
-                    onPressed: _openHistory,
+                    onPressed: _isAnalyzing ? null : _openHistory,
                     padding: const EdgeInsets.all(6),
                     constraints: const BoxConstraints(),
                   ),
@@ -815,7 +935,43 @@ class _HomePageState extends State<HomePage> {
                   style: const TextStyle(color: Colors.grey, fontSize: 13),
                 ),
               ),
-              const SizedBox(height: 32),
+              if (kIsWeb ||
+                  defaultTargetPlatform == TargetPlatform.android) ...[
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(_l('Offline mode')),
+                  subtitle:
+                      Text(_l(_offline ? 'On device' : 'Online \u00b7 Gemini')),
+                  value: _offline,
+                  onChanged:
+                      _isAnalyzing || _isTranslating ? null : _changeMode,
+                ),
+                if (_offline) ...[
+                  DropdownButtonFormField<String>(
+                    initialValue: _crop,
+                    isExpanded: true,
+                    decoration:
+                        InputDecoration(labelText: _l('Crop (optional)')),
+                    items: [local.general, ...local.crops]
+                        .map((name) => DropdownMenuItem(
+                            value: name, child: Text(_l(name))))
+                        .toList(),
+                    onChanged: _isAnalyzing
+                        ? null
+                        : (name) {
+                            setState(() => _crop = name!);
+                            if (_imageFile != null) _analyze();
+                          },
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                      _l(_crop == local.capsicum
+                          ? local.pepperLimit
+                          : 'Only 14 crops are supported. Other leaves may be misidentified.'),
+                      style: const TextStyle(color: Colors.grey, fontSize: 13)),
+                ],
+              ],
+              const SizedBox(height: 16),
 
               // Image / picker area
               Container(
@@ -831,7 +987,7 @@ class _HomePageState extends State<HomePage> {
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: _imageFile != null
-                    ? Image.file(_imageFile!, fit: BoxFit.contain)
+                    ? preview(_imageFile!)
                     : Center(
                         child: Padding(
                           padding: const EdgeInsets.all(24),
@@ -846,8 +1002,8 @@ class _HomePageState extends State<HomePage> {
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: const Color(0xFF16A34A),
                                     foregroundColor: Colors.white,
-                                    padding:
-                                        const EdgeInsets.symmetric(vertical: 16),
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 16),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(16),
                                     ),
@@ -877,23 +1033,38 @@ class _HomePageState extends State<HomePage> {
 
               const SizedBox(height: 24),
 
+              if (_offline && _imageFile != null && !_isAnalyzing)
+                Wrap(alignment: WrapAlignment.center, children: [
+                  TextButton.icon(
+                      icon: const Icon(Icons.camera_alt),
+                      label: Text(_l('Live camera')),
+                      onPressed: () => _pickImage(ImageSource.camera)),
+                  TextButton.icon(
+                      icon: const Icon(Icons.photo_library),
+                      label: Text(_l('Gallery')),
+                      onPressed: () => _pickImage(ImageSource.gallery)),
+                ]),
               // Analyze button
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
                   onPressed: canAnalyze ? _analyze : null,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor:
-                        canAnalyze ? const Color(0xFF16A34A) : const Color(0xFF1F2937),
-                    foregroundColor:
-                        canAnalyze ? Colors.white : Colors.grey,
+                    backgroundColor: canAnalyze
+                        ? const Color(0xFF16A34A)
+                        : const Color(0xFF1F2937),
+                    foregroundColor: canAnalyze ? Colors.white : Colors.grey,
                     padding: const EdgeInsets.symmetric(vertical: 18),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(18),
                     ),
                   ),
                   child: Text(
-                    _isAnalyzing ? _t['analyzing']! : _t['runDiagnosis']!,
+                    _isAnalyzing
+                        ? _t['analyzing']!
+                        : _offline
+                            ? _l('Analyze offline')
+                            : _t['runDiagnosis']!,
                     style: const TextStyle(
                         fontWeight: FontWeight.bold, fontSize: 16),
                   ),
@@ -921,7 +1092,7 @@ class _HomePageState extends State<HomePage> {
                         children: [
                           Expanded(
                             child: Text(
-                              _result!.name,
+                              _displayName,
                               style: const TextStyle(
                                 color: Color(0xFF4ADE80),
                                 fontWeight: FontWeight.bold,
@@ -939,7 +1110,9 @@ class _HomePageState extends State<HomePage> {
                             borderRadius: BorderRadius.circular(50),
                             child: InkWell(
                               borderRadius: BorderRadius.circular(50),
-                              onTap: _isTranslating ? null : _speakResult,
+                              onTap: _isTranslating || _translationFailed
+                                  ? null
+                                  : _speakResult,
                               child: Padding(
                                 padding: const EdgeInsets.all(12),
                                 child: Icon(
@@ -958,11 +1131,15 @@ class _HomePageState extends State<HomePage> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '${_result!.confidence} ${_t['confidence']}',
-                        style: const TextStyle(
-                            color: Colors.grey, fontSize: 11),
+                        _displayConfidence,
+                        style:
+                            const TextStyle(color: Colors.grey, fontSize: 11),
                       ),
                       const SizedBox(height: 16),
+                      if (_translationFailed)
+                        Text(
+                            _l('Translation unavailable. Original text shown.'),
+                            style: const TextStyle(color: Colors.amber)),
                       Text(_t['diagnosis']!,
                           style: const TextStyle(
                               color: Colors.grey,
@@ -1002,16 +1179,17 @@ class _HomePageState extends State<HomePage> {
                       SizedBox(
                         width: double.infinity,
                         child: OutlinedButton.icon(
-                          onPressed: _isTranslating ? null : _speakResult,
-                          icon: Icon(
-                              _isSpeaking ? Icons.stop : Icons.volume_up,
+                          onPressed: _isTranslating || _translationFailed
+                              ? null
+                              : _speakResult,
+                          icon: Icon(_isSpeaking ? Icons.stop : Icons.volume_up,
                               size: 18),
-                          label: Text(_isSpeaking ? _t['stop']! : _t['listen']!),
+                          label:
+                              Text(_isSpeaking ? _t['stop']! : _t['listen']!),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: const Color(0xFF4ADE80),
                             side: const BorderSide(color: Color(0xFF16A34A)),
-                            padding:
-                                const EdgeInsets.symmetric(vertical: 14),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14),
                             ),
@@ -1047,6 +1225,7 @@ class _HomePageState extends State<HomePage> {
 class HistoryPage extends StatefulWidget {
   final List<HistoryEntry> history;
   final Map<String, String> t;
+  final Future<String> Function(DiagnosisResult, String) translate;
   final void Function(int index) onDelete;
   final VoidCallback onClearAll;
 
@@ -1054,6 +1233,7 @@ class HistoryPage extends StatefulWidget {
     super.key,
     required this.history,
     required this.t,
+    required this.translate,
     required this.onDelete,
     required this.onClearAll,
   });
@@ -1064,6 +1244,18 @@ class HistoryPage extends StatefulWidget {
 
 class _HistoryPageState extends State<HistoryPage> {
   late List<HistoryEntry> _items;
+  final _fields = <String, Future<String>>{};
+  Widget _historyText(HistoryEntry entry, String text, TextStyle style,
+      {String suffix = ''}) {
+    final key = '${entry.timestamp}:$text';
+    return FutureBuilder<String>(
+      future:
+          _fields.putIfAbsent(key, () => widget.translate(entry.result, text)),
+      builder: (context, snapshot) => Text(
+          '${snapshot.hasError ? text : snapshot.data ?? widget.t["translating"]!}$suffix',
+          style: style),
+    );
+  }
 
   @override
   void initState() {
@@ -1087,11 +1279,11 @@ class _HistoryPageState extends State<HistoryPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('OK'),
+            child: Text(MaterialLocalizations.of(ctx).okButtonLabel),
           ),
         ],
       ),
@@ -1130,8 +1322,6 @@ class _HistoryPageState extends State<HistoryPage> {
               itemCount: _items.length,
               itemBuilder: (context, index) {
                 final entry = _items[index];
-                final file = File(entry.imagePath);
-                final fileExists = file.existsSync();
                 return Dismissible(
                   key: ValueKey(entry.timestamp),
                   direction: DismissDirection.endToStart,
@@ -1159,30 +1349,25 @@ class _HistoryPageState extends State<HistoryPage> {
                       contentPadding: const EdgeInsets.all(10),
                       leading: ClipRRect(
                         borderRadius: BorderRadius.circular(10),
-                        child: fileExists
-                            ? Image.file(file,
-                                width: 56, height: 56, fit: BoxFit.cover)
-                            : Container(
-                                width: 56,
-                                height: 56,
-                                color: Colors.grey.shade800,
-                                child: const Icon(Icons.eco,
-                                    color: Colors.grey),
-                              ),
+                        child: thumbnail(entry.imagePath),
                       ),
-                      title: Text(
+                      title: _historyText(
+                        entry,
                         entry.result.name,
-                        style: const TextStyle(
+                        const TextStyle(
                           color: Color(0xFF4ADE80),
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      subtitle: Text(
-                        '${entry.result.condition}\n${_formatDate(entry.timestamp)}',
-                        style: const TextStyle(color: Colors.grey, fontSize: 12),
+                      subtitle: _historyText(
+                        entry,
+                        entry.result.condition,
+                        const TextStyle(color: Colors.grey, fontSize: 12),
+                        suffix: '\n${_formatDate(entry.timestamp)}',
                       ),
                       isThreeLine: true,
-                      trailing: const Icon(Icons.chevron_right, color: Colors.grey),
+                      trailing:
+                          const Icon(Icons.chevron_right, color: Colors.grey),
                       onTap: () => Navigator.pop(context, entry),
                     ),
                   ),

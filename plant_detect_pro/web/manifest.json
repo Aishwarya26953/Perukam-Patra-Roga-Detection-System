@@ -1,11 +1,11 @@
 {
-    "name": "plant_detect_pro",
-    "short_name": "plant_detect_pro",
+    "name": "Plant Disease Detection",
+    "short_name": "Plant Disease Detection",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Identify plant diseases from leaf photos online or offline.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

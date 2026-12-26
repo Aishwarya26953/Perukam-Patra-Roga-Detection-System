@@ -108,12 +108,14 @@ Examine the provided image carefully.
    likely condition.
 4. Give a confidence percentage.
 5. Provide practical treatment and prevention steps.
-6. If the image is not a plant, set condition to "Not a plant".
+6. If the image is not a plant, say so in {language_name}.
 7. Do not invent a disease if the evidence is unclear.
 8. Write the "condition" and "treatment" values in simple, clear
    {language_name} that a farmer with little schooling can understand.
    Keep the JSON keys in English. Write the "name" value in {language_name}
-   (you may add the English name in brackets).
+   only. Use the native script of {language_name} throughout all user-facing
+   text. Do not append English names or bilingual explanations. Transliterate
+   technical names if needed. Use only digits and % for confidence.
 
 Return ONLY valid JSON in exactly this structure:
 

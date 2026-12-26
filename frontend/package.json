@@ -4,7 +4,11 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "start": "python ../start_laptop.py",
+    "build:app": "python ../start_laptop.py --build all",
+    "dev": "node start-flutter.js",
+    "dev:local": "node start-local.js",
+    "dev:react": "vite",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview"
