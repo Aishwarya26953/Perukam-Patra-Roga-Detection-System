@@ -24,13 +24,17 @@ and a modern browser. Initial builds require Flutter with web support and
 internet for dependencies. Android builds also require the Android SDK and JDK.
 Use `flutter doctor` to check a new development machine.
 
-## Install on Android
+## Download on Android
 
-Use [app-release.apk](plant_detect_pro/build/app/outputs/flutter-apk/app-release.apk)
-after building. Install the APK on each phone that needs an update. The app ID
-is unchanged. The current Android configuration uses a debug signing key for
-testing. Updates need the same signing key. Keep the original installation if
-Android reports a signing conflict, as uninstalling can erase saved history.
+[Download the latest Android APK](https://github.com/Aishwarya26953/Perukam-Patra-Roga-Detection-System/releases/latest/download/plant-disease-detection.apk)
+from GitHub Releases. To publish a new download, update the version in
+[pubspec.yaml](plant_detect_pro/pubspec.yaml), push a matching `v*` tag, and
+GitHub Actions will build and attach the APK.
+
+Android may ask you to allow installation from your browser. The current
+Android configuration uses a debug signing key; APKs built on different GitHub
+Actions runners may not be installable as updates over each other. Uninstalling
+an older copy can erase its saved history.
 
 ## Run a scan
 
