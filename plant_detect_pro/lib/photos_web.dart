@@ -3,14 +3,14 @@ import 'localization.dart';
 // ignore_for_file: deprecated_member_use, avoid_web_libraries_in_flutter
 import 'dart:convert';
 import 'dart:html' as html;
-import 'dart:indexed_db';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 final _database = html.window.indexedDB!.open('plant-detect', version: 1,
     onUpgradeNeeded: (event) {
-  (event.target as Request).result.createObjectStore('photos');
+  final dynamic request = event.target;
+  request.result.createObjectStore('photos');
 });
 
 Future<String> savePhoto(XFile photo) async {
