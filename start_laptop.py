@@ -3,7 +3,6 @@ import argparse
 import http.client
 import shutil
 import subprocess
-import threading
 import webbrowser
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -14,13 +13,10 @@ APP = PROJECT / "plant_detect_pro"
 WEB = APP / "build" / "web"
 HOST, PORT = "127.0.0.1", 5175
 ORIGIN = f"http://{HOST}:{PORT}"
-MODEL = "assets/assets/model.onnx"
 REQUIRED = (
-    "index.html", "main.dart.js", "flutter_bootstrap.js", "offline.js", MODEL,
-    "canvaskit/canvaskit.wasm", "ort/ort.wasm.min.js",
-    "ort/ort-wasm-simd-threaded.mjs", "ort/ort-wasm-simd-threaded.wasm",
+    "index.html", "main.dart.js", "flutter_bootstrap.js",
+    "canvaskit/canvaskit.wasm",
 )
-TENSOR_BYTES = 3 * 224 * 224 * 4
 
 
 def needs_build(app):
@@ -57,29 +53,6 @@ def build(target):
         print("Install this APK on Android:", apk)
 
 
-def load_predictor():
-    try:
-        import cv2
-        import numpy as np
-    except (ImportError, OSError):
-        return None
-    try:
-        model = cv2.dnn.readNetFromONNX(str(WEB / MODEL))
-    except cv2.error:
-        return None
-    lock = threading.Lock()
-
-    def predict(data):
-        pixels = np.frombuffer(data, dtype="<f4").reshape(1, 3, 224, 224)
-        if not np.isfinite(pixels).all() or np.abs(pixels).max() > 1.001:
-            raise ValueError("Invalid image data")
-        with lock:
-            model.setInput(pixels)
-            return model.forward().astype("<f4").tobytes()
-
-    return predict
-
-
 class AppServer(ThreadingHTTPServer):
     # Windows can otherwise bind multiple listeners to the same port.
     allow_reuse_address = False
@@ -91,39 +64,16 @@ class AppFiles(SimpleHTTPRequestHandler):
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-cache")
+        self.send_header("X-Plant-Detect", "web")
         super().end_headers()
-
-    def do_POST(self):
-        if self.path != "/api/offline/predict":
-            return self.send_error(404)
-        if (self.headers.get("Host") != f"{HOST}:{PORT}" or
-                self.headers.get("Origin", ORIGIN) != ORIGIN):
-            return self.send_error(403)
-        if self.server.predict is None:
-            return self.send_error(503)
-        if (self.headers.get_content_type() != "application/octet-stream" or
-                self.headers.get("Content-Length") != str(TENSOR_BYTES)):
-            return self.send_error(400)
-        data = self.rfile.read(TENSOR_BYTES)
-        if len(data) != TENSOR_BYTES:
-            return self.send_error(400)
-        try:
-            result = self.server.predict(data)
-        except ValueError:
-            return self.send_error(400)
-        self.send_response(200)
-        self.send_header("Content-Type", "application/octet-stream")
-        self.send_header("Content-Length", str(len(result)))
-        self.end_headers()
-        self.wfile.write(result)
 
 
 def running():
     connection = http.client.HTTPConnection(HOST, PORT, timeout=3)
     try:
-        connection.request("GET", "/offline.js")
+        connection.request("GET", "/")
         response = connection.getresponse()
-        return response.status == 200 and b"/api/offline/predict" in response.read(8192)
+        return response.status == 200 and response.getheader("X-Plant-Detect") == "web"
     except (OSError, http.client.HTTPException):
         return False
     finally:
@@ -153,7 +103,6 @@ def main():
     except OSError as error:
         raise SystemExit(f"Cannot start {ORIGIN}. {error}") from error
     with server:
-        server.predict = load_predictor()
         print("Plant Disease Detection:", ORIGIN, "Keep this window open. Ctrl+C stops it.", flush=True)
         if not args.no_browser:
             webbrowser.open(ORIGIN)

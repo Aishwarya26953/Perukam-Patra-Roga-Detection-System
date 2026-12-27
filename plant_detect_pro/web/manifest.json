@@ -5,7 +5,7 @@
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "Identify plant diseases from leaf photos online or offline.",
+    "description": "Identify plant diseases from leaf photos online.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

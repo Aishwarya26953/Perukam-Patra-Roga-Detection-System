@@ -1,7 +1,4 @@
 import 'localization.dart';
-import 'dart:async';
-import 'dart:math' as math;
-import 'offline.dart' as local;
 // IndexedDB keeps full photos outside the small shared_preferences quota.
 // ignore_for_file: deprecated_member_use, avoid_web_libraries_in_flutter
 import 'dart:convert';
@@ -69,13 +66,11 @@ Widget thumbnail(String key) => SizedBox.square(
       ),
     );
 
-Future<XFile?> takePhoto(BuildContext context, ImagePicker picker,
-        {String? liveCrop}) =>
-    showDialog<XFile>(context: context, builder: (_) => _Webcam(liveCrop));
+Future<XFile?> takePhoto(BuildContext context, ImagePicker picker) =>
+    showDialog<XFile>(context: context, builder: (_) => const _Webcam());
 
 class _Webcam extends StatefulWidget {
-  final String? crop;
-  const _Webcam(this.crop);
+  const _Webcam();
   @override
   State<_Webcam> createState() => _WebcamState();
 }
@@ -87,32 +82,6 @@ class _WebcamState extends State<_Webcam> {
   bool _ready = false;
   String get _lang => Localizations.localeOf(context).languageCode;
   String _l(String text) => tr(_lang, text);
-  String _label = 'Starting camera...';
-  Timer? _next;
-
-  Future<void> _sample() async {
-    final video = _video!;
-    if (!mounted || _stream == null) return;
-    try {
-      final w = video.videoWidth, h = video.videoHeight;
-      final side = math.min(w, h) * 224 / 256;
-      final canvas = html.CanvasElement(width: 224, height: 224);
-      canvas.context2D.drawImageScaledFromSource(
-          video, (w - side) / 2, (h - side) / 2, side, side, 0, 0, 224, 224);
-      final pixels = canvas.context2D.getImageData(0, 0, 224, 224).data;
-      final scan = await local.classifyFrame(
-          Uint8List.view(pixels.buffer, pixels.offsetInBytes, pixels.length),
-          widget.crop!);
-      if (mounted)
-        setState(() => _label = local.previewText(widget.crop!, scan, _lang));
-    } catch (_) {
-      if (mounted) setState(() => _label = 'Capture a photo to retry.');
-    }
-    if (mounted && _stream != null) {
-      _next = Timer(const Duration(milliseconds: 700), _sample);
-    }
-  }
-
   Future<void> _start(Object element) async {
     final video = element as html.VideoElement;
     _video = video;
@@ -138,7 +107,6 @@ class _WebcamState extends State<_Webcam> {
       video.srcObject = stream;
       await video.play();
       if (mounted) setState(() => _ready = true);
-      if (mounted && widget.crop != null) unawaited(_sample());
     } catch (error) {
       _stop();
       if (!mounted) return;
@@ -150,7 +118,6 @@ class _WebcamState extends State<_Webcam> {
   }
 
   void _stop() {
-    _next?.cancel();
     _stream?.getTracks().forEach((track) => track.stop());
     _stream = null;
     _video?.srcObject = null;
@@ -193,11 +160,6 @@ class _WebcamState extends State<_Webcam> {
           ]),
         ),
         actions: [
-          if (widget.crop != null && _ready)
-            SizedBox(
-                width: 300,
-                child: Text(_l(_label),
-                    style: const TextStyle(color: Colors.lightGreenAccent))),
           IconButton(
             tooltip: MaterialLocalizations.of(context).cancelButtonLabel,
             onPressed: () => Navigator.pop(context),

@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'live_camera.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -15,10 +14,5 @@ Widget thumbnail(String key) => Image.file(File(key),
     fit: BoxFit.cover,
     errorBuilder: (_, __, ___) => const Icon(Icons.eco));
 
-Future<XFile?> takePhoto(BuildContext context, ImagePicker picker,
-        {String? liveCrop}) =>
-    liveCrop != null && Platform.isAndroid
-        ? Navigator.of(context).push<XFile>(
-            MaterialPageRoute(builder: (_) => LiveCamera(liveCrop)))
-        : picker.pickImage(
-            source: ImageSource.camera, imageQuality: 85, maxWidth: 1600);
+Future<XFile?> takePhoto(BuildContext context, ImagePicker picker) => picker
+    .pickImage(source: ImageSource.camera, imageQuality: 85, maxWidth: 1600);

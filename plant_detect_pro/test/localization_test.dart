@@ -1,16 +1,13 @@
 import 'dart:convert';
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plant_detect_pro/main.dart';
 import 'package:plant_detect_pro/localization.dart';
-import 'package:plant_detect_pro/offline.dart';
 import 'package:plant_detect_pro/result_translator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  test('every offline label, result and treatment uses the selected script',
-      () {
+  test('every translated label uses the selected script', () {
     for (final lang in codes.skip(1)) {
       for (final entry in messages.entries) {
         expect(entry.value.length, 8);
@@ -19,15 +16,6 @@ void main() {
       }
       for (final text in kStrings[lang]!.values) {
         expect(text, isNot(matches(RegExp('[A-Za-z]'))), reason: '$lang $text');
-      }
-      for (int i = 0; i < 38; i++) {
-        final r = interpret(general, Float32List(38)..[i] = 20);
-        for (final text in [r.name, r.condition, r.confidence, r.treatment]) {
-          final translated = tr(lang, text);
-          expect(hasScript(translated, lang), isTrue, reason: '$lang $text');
-          expect(translated, isNot(matches(RegExp('[A-Za-z]'))));
-        }
-        expect(liveText(r, lang), isNot(matches(RegExp('[A-Za-z]'))));
       }
     }
   });
@@ -52,12 +40,11 @@ void main() {
   testWidgets(
       'switch a saved diagnosis to Kannada, then Telugu and open history',
       (tester) async {
-    final scan = interpret(general, Float32List(38)..[20] = 15);
     final result = DiagnosisResult(
-        name: scan.name,
-        condition: scan.condition,
-        confidence: scan.confidence,
-        treatment: scan.treatment,
+        name: 'Potato',
+        condition: 'Early blight',
+        confidence: 'High',
+        treatment: 'Tomato',
         offline: true);
     final entry = HistoryEntry(timestamp: 12345, imagePath: '', result: result);
     SharedPreferences.setMockInitialValues({
@@ -69,6 +56,7 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(const PlantDetectApp());
     await tester.pumpAndSettle();
+    expect(find.text("Offline mode"), findsNothing);
     for (final code in ['kn', 'te']) {
       await tester.tap(find.byIcon(Icons.translate));
       await tester.pumpAndSettle();
@@ -77,11 +65,9 @@ void main() {
       await tester.tap(find.text(label).last);
       await tester.pumpAndSettle();
       for (final text in [
-        scan.name,
-        scan.condition,
-        scan.treatment,
-        'Offline mode',
-        'Analyze offline'
+        result.name,
+        result.condition,
+        result.treatment,
       ]) {
         expect(find.text(tr(code, text)), findsOneWidget,
             reason: '$code $text');
@@ -91,6 +77,6 @@ void main() {
     await tester.tap(find.byIcon(Icons.history));
     await tester.pumpAndSettle();
     expect(find.text(tr('te', 'Potato')), findsOneWidget);
-    expect(find.textContaining(tr('te', scan.condition)), findsOneWidget);
+    expect(find.textContaining(tr('te', result.condition)), findsOneWidget);
   });
 }

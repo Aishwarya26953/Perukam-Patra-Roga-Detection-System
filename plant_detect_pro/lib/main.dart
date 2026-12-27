@@ -2,8 +2,6 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'localization.dart';
 import 'result_translator.dart';
 import 'dart:convert';
-import 'offline.dart' as local;
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'photos_native.dart' if (dart.library.html) 'photos_web.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -353,22 +351,6 @@ class _HomePageState extends State<HomePage> {
       prunePhotos({_photoKey, ..._history.map((entry) => entry.imagePath)});
   DiagnosisResult? _result;
   bool _isAnalyzing = false;
-  bool _offline = false;
-  String _crop = local.general;
-
-  Future<void> _changeMode(bool value) async {
-    setState(() {
-      _offline = value;
-      _translatedName = null;
-      _translationFailed = false;
-      _translatedCondition = null;
-      _translatedTreatment = null;
-    });
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('offline_mode', value);
-    if (mounted) await _translateCurrentResult();
-  }
-
   Future<void> _showResult(DiagnosisResult result) async {
     if (!mounted) return;
     setState(() => _result = result);
@@ -400,7 +382,7 @@ class _HomePageState extends State<HomePage> {
   String get _displayName => _translatedName ?? _l(_result?.name ?? '');
   String get _displayConfidence {
     final r = _result!;
-    if (r.offline) return '${_l("Offline")} | ${_l(r.confidence)}';
+    if (r.offline) return _l(r.confidence);
     final score = RegExp(r'[0-9]+(?:[.,][0-9]+)?').firstMatch(r.confidence)?[0];
     return "${score == null ? _l('Unknown') : '$score%'} ${_t['confidence']}";
   }
@@ -457,7 +439,6 @@ class _HomePageState extends State<HomePage> {
   Future<void> _loadSaved() async {
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
-    setState(() => _offline = prefs.getBool('offline_mode') ?? false);
     final savedResult = prefs.getString(_kResultKey);
     final savedImagePath = prefs.getString(_kImagePathKey);
     final savedLang = prefs.getString(_kLangKey);
@@ -608,7 +589,7 @@ class _HomePageState extends State<HomePage> {
 
   Future<String> _field(DiagnosisResult r, String text, String target) async {
     if (r.offline || r.name == 'Error') return tr(target, text);
-    return _translator.translate(text, r.lang, target, allowNetwork: !_offline);
+    return _translator.translate(text, r.lang, target, allowNetwork: true);
   }
 
   Future<void> _translateCurrentResult() async {
@@ -678,7 +659,7 @@ class _HomePageState extends State<HomePage> {
   Future<void> _pickImage(ImageSource source) async {
     try {
       final picked = source == ImageSource.camera
-          ? await takePhoto(context, _picker, liveCrop: _offline ? _crop : null)
+          ? await takePhoto(context, _picker)
           : await _picker.pickImage(
               source: source, imageQuality: 85, maxWidth: 1600);
       if (picked == null) return;
@@ -698,7 +679,6 @@ class _HomePageState extends State<HomePage> {
       await _saveImagePath(key);
       await (await SharedPreferences.getInstance()).remove(_kResultKey);
       await _prunePhotos();
-      if (mounted && _offline) await _analyze();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -709,25 +689,6 @@ class _HomePageState extends State<HomePage> {
         );
       }
     }
-  }
-
-  Future<bool> _confirmCapsicum() async {
-    return await showDialog<bool>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: Text(_l(local.confirmPepper)),
-            content: Text(_l(local.pepperLimit)),
-            actions: [
-              TextButton(
-                  onPressed: () => Navigator.pop(ctx, false),
-                  child: Text(_l('No / unsure'))),
-              FilledButton(
-                  onPressed: () => Navigator.pop(ctx, true),
-                  child: Text(_l('Yes, capsicum'))),
-            ],
-          ),
-        ) ??
-        false;
   }
 
   Future<void> _analyze() async {
@@ -744,28 +705,6 @@ class _HomePageState extends State<HomePage> {
     });
 
     try {
-      if (_offline) {
-        final scan = await local.scan(await _imageFile!.readAsBytes(), _crop);
-        if (!mounted) return;
-        if (local.needsPepperCheck(_crop, scan) && !await _confirmCapsicum()) {
-          if (!mounted) return;
-          setState(() => _result = DiagnosisResult(
-              name: 'Leaf not identified',
-              condition: 'Uncertain match',
-              confidence: 'Low',
-              treatment: local.pepperLimit,
-              offline: true));
-          return;
-        }
-        await _showResult(DiagnosisResult(
-          name: scan.name,
-          condition: scan.condition,
-          confidence: scan.confidence,
-          treatment: scan.treatment,
-          offline: true,
-        ));
-        return;
-      }
       final uri = Uri.parse('$kApiBaseUrl/detect');
       final request = http.MultipartRequest('POST', uri);
       request.files.add(
@@ -813,9 +752,7 @@ class _HomePageState extends State<HomePage> {
           name: 'Error',
           condition: 'Analysis failed',
           confidence: '0%',
-          treatment: _offline
-              ? 'Choose a clear photo of a leaf.'
-              : 'Check your connection and try again later.',
+          treatment: 'Check your connection and try again later.',
         );
       });
     } finally {
@@ -935,42 +872,6 @@ class _HomePageState extends State<HomePage> {
                   style: const TextStyle(color: Colors.grey, fontSize: 13),
                 ),
               ),
-              if (kIsWeb ||
-                  defaultTargetPlatform == TargetPlatform.android) ...[
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(_l('Offline mode')),
-                  subtitle:
-                      Text(_l(_offline ? 'On device' : 'Online \u00b7 Gemini')),
-                  value: _offline,
-                  onChanged:
-                      _isAnalyzing || _isTranslating ? null : _changeMode,
-                ),
-                if (_offline) ...[
-                  DropdownButtonFormField<String>(
-                    initialValue: _crop,
-                    isExpanded: true,
-                    decoration:
-                        InputDecoration(labelText: _l('Crop (optional)')),
-                    items: [local.general, ...local.crops]
-                        .map((name) => DropdownMenuItem(
-                            value: name, child: Text(_l(name))))
-                        .toList(),
-                    onChanged: _isAnalyzing
-                        ? null
-                        : (name) {
-                            setState(() => _crop = name!);
-                            if (_imageFile != null) _analyze();
-                          },
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                      _l(_crop == local.capsicum
-                          ? local.pepperLimit
-                          : 'Only 14 crops are supported. Other leaves may be misidentified.'),
-                      style: const TextStyle(color: Colors.grey, fontSize: 13)),
-                ],
-              ],
               const SizedBox(height: 16),
 
               // Image / picker area
@@ -1033,17 +934,6 @@ class _HomePageState extends State<HomePage> {
 
               const SizedBox(height: 24),
 
-              if (_offline && _imageFile != null && !_isAnalyzing)
-                Wrap(alignment: WrapAlignment.center, children: [
-                  TextButton.icon(
-                      icon: const Icon(Icons.camera_alt),
-                      label: Text(_l('Live camera')),
-                      onPressed: () => _pickImage(ImageSource.camera)),
-                  TextButton.icon(
-                      icon: const Icon(Icons.photo_library),
-                      label: Text(_l('Gallery')),
-                      onPressed: () => _pickImage(ImageSource.gallery)),
-                ]),
               // Analyze button
               SizedBox(
                 width: double.infinity,
@@ -1060,11 +950,7 @@ class _HomePageState extends State<HomePage> {
                     ),
                   ),
                   child: Text(
-                    _isAnalyzing
-                        ? _t['analyzing']!
-                        : _offline
-                            ? _l('Analyze offline')
-                            : _t['runDiagnosis']!,
+                    _isAnalyzing ? _t['analyzing']! : _t['runDiagnosis']!,
                     style: const TextStyle(
                         fontWeight: FontWeight.bold, fontSize: 16),
                   ),

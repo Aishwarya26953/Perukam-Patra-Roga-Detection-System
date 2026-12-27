@@ -1,4 +1,3 @@
-import http.client
 import os
 import sys
 import tempfile
@@ -28,7 +27,7 @@ class LauncherTests(unittest.TestCase):
             os.utime(source, (later, later))
             self.assertTrue(app.needs_build(root))
             source.unlink()
-            (web / app.MODEL).unlink()
+            (web / "flutter_bootstrap.js").unlink()
             self.assertTrue(app.needs_build(root))
 
     @patch.object(sys, "argv", ["start_laptop.py", "--no-browser"])
@@ -39,30 +38,14 @@ class LauncherTests(unittest.TestCase):
         app.main()
         server.assert_not_called()
 
-    def test_local_inference(self):
+    def test_launcher_identity(self):
         with app.AppServer((app.HOST, 0), app.AppFiles) as server:
-            server.predict = lambda data: b"scores"
+
             thread = threading.Thread(target=server.serve_forever)
             thread.start()
-
-            def post(data, origin=app.ORIGIN):
-                client = http.client.HTTPConnection(*server.server_address, timeout=5)
-                try:
-                    client.request("POST", "/api/offline/predict", data, {
-                        "Host": f"{app.HOST}:{app.PORT}", "Origin": origin,
-                        "Content-Type": "application/octet-stream",
-                    })
-                    response = client.getresponse()
-                    return response.status, response.read()
-                finally:
-                    client.close()
-
             try:
-                self.assertEqual(post(b"", "https://example.org")[0], 403)
-                self.assertEqual(post(b"short")[0], 400)
-                self.assertEqual(post(bytes(app.TENSOR_BYTES)), (200, b"scores"))
-                server.predict = None
-                self.assertEqual(post(b"")[0], 503)
+                with patch.object(app, "PORT", server.server_port):
+                    self.assertTrue(app.running())
             finally:
                 server.shutdown()
                 thread.join()

@@ -10,5 +10,3 @@ Run commands in this folder. The main phone and laptop app lives in [plant_detec
 | `npm run dev:local` | Develop Flutter using local FastAPI and Gemini |
 | `npm run dev:react` | Start the original React interface after `npm ci` |
 | `npm run build` | Build the original React interface |
-
-See [the project guide](../README.md) for requirements and offline use.
